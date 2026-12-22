@@ -4,6 +4,10 @@ For independent threads, see [ACP setup and limits](acp.md). If file tools
 are missing, check that the executable is `bin/mlx-worker-acp` and that
 `--read-dir` names an existing absolute directory on the agent machine.
 
+If a model is missing from the ACP picker, add its own `--model` argument
+and refresh the provider in T3. Copying weights to disk alone does not
+add a choice. Existing sessions can retain the previous list.
+
 Start on the server: if `curl http://127.0.0.1:8080/v1/models` fails there, nothing else will work.
 
 | Symptom | First check |

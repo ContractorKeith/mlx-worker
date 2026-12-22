@@ -17,7 +17,7 @@ class AgentTests(unittest.TestCase):
         self.file = self.root / "hello.txt"
         self.file.write_text("hello world")
         self.events = []
-        self.agent = acp.Agent("local", self.root, self.events.append)
+        self.agent = acp.Agent(["local"], self.root, self.events.append)
         self.agent.handle({"method": "session/new", "id": 1})
         self.sid = self.events.pop()["result"]["sessionId"]
 
@@ -70,10 +70,43 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(self.agent.turn(self.sid, "stop", cancel), "cancelled")
         complete.assert_not_called()
 
-    def test_cannot_switch_model(self):
+    def test_cannot_select_unconfigured_model(self):
         self.agent.handle({"id": 2, "method": "session/set_model",
                            "params": {"sessionId": self.sid, "modelId": "other"}})
         self.assertIn("error", self.events[-1])
+
+    def test_stdio_model_menu(self):
+        requests = [
+            {"jsonrpc": "2.0", "method": "initialize", "id": 1},
+            {"jsonrpc": "2.0", "method": "session/new", "id": 2},
+        ]
+        output = subprocess.check_output(
+            ["bin/mlx-worker-acp", "--model", "/models/first", "--model", "org/second"],
+            text=True, input="".join(json.dumps(r) + "\n" for r in requests))
+        models = json.loads(output.splitlines()[-1])["result"]["models"]
+        self.assertEqual(models["currentModelId"], "/models/first")
+        self.assertEqual(models["availableModels"], [
+            {"modelId": "/models/first", "name": "first"},
+            {"modelId": "org/second", "name": "second"},
+        ])
+
+    @patch("mlx_worker.client.completion")
+    def test_model_selection_is_per_session(self, complete):
+        complete.return_value = {"choices": [{"message": {"role": "assistant", "content": "ok"}}]}
+        agent = acp.Agent(["first", "second"], self.root, self.events.append)
+
+        def new_session():
+            agent.handle({"id": 1, "method": "session/new"})
+            return self.events.pop()["result"]["sessionId"]
+
+        a, b = new_session(), new_session()
+        agent.handle({"id": 2, "method": "session/set_model",
+                      "params": {"sessionId": a, "modelId": "second"}})
+        self.assertEqual(self.events.pop()["result"], {})
+        for sid in (a, b, a):
+            agent.turn(sid, "test", threading.Event())
+        self.assertEqual([call.args[0]["model"] for call in complete.call_args_list],
+                         ["second", "first", "second"])
 
     @patch("mlx_worker.client.completion")
     def test_cancel_during_inference(self, complete):
@@ -89,6 +122,9 @@ class AgentTests(unittest.TestCase):
         params = {"sessionId": self.sid, "prompt": [acp.text("hello")]}
         self.agent.handle({"id": 5, "method": "session/prompt", "params": params})
         self.assertTrue(started.wait(2))
+        self.agent.handle({"id": 6, "method": "session/set_model",
+                           "params": {"sessionId": self.sid, "modelId": "local"}})
+        self.assertIn("error", self.events.pop())
         self.agent.handle({"method": "session/cancel", "params": {"sessionId": self.sid}})
         release.set()
         self.assertEqual(self.events, [{"id": 5, "result": {"stopReason": "cancelled"}}])
