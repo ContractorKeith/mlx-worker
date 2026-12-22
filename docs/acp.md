@@ -1,8 +1,8 @@
 # Local threads with MLX Worker
 
 The ACP executable runs an independent, read-only agent. It sends prompts
-and selected document contents to the specified MLX LM server. It uses
-one pinned model and has no cloud fallback. MCP delegation remains
+and selected document contents to the specified MLX LM server. Each
+session selects from the configured models and has no cloud fallback. MCP delegation remains
 available separately for tested code changes.
 
 ## T3 Code
@@ -16,19 +16,26 @@ available separately for tested code changes.
 ```text
 --model
 /absolute/path/to/your/4bit-model
+--model
+/absolute/path/to/another/4bit-model
 --read-dir
 /absolute/path/to/documents
 ```
 
-4. Start a new thread with this provider and select the advertised model.
+4. Start a new thread with this provider and select a model from the picker.
    Ask it to list the available files and summarize a short document.
    Check the file activity and the model server log.
 
-`--model` is required. It accepts a server-side path or model ID. Prefer
+`--model` is required. The first entry is the default for new sessions.
+Repeat the flag for each additional choice. Each entry accepts a
+server-side path or model ID. Prefer
 a path to existing weights for offline use. A repository ID can trigger
 a download on the server. Another model on the same server can cause
-MLX LM to unload and reload weights. Use separate provider instances
-to name different models. The URL defaults to loopback. Pass
+MLX LM to unload and reload weights. Wait for a turn to finish before
+switching models. Switching keeps the current session's history, so use
+fresh threads with the same prompt for independent comparisons.
+
+The URL defaults to loopback. Pass
 `--url https://my-server.my-tailnet.ts.net:8443` for a trusted remote
 server. Keep the server private.
 

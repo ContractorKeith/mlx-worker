@@ -22,7 +22,8 @@ You stay the lead: you decide, specify, review, and own the result.
 ## Decide
 
 For a user-requested independent read-only thread, choose the configured
-MLX Worker ACP provider and verify its pinned model. It can only read files
+MLX Worker ACP provider and verify the selected model for that session.
+Use a fresh thread per model for comparison runs. The agent can only read files
 in its configured directory. Use the MCP workflow below for coding tasks.
 
 - **Delegate:** one function, one file, one test suite, a new self-contained
