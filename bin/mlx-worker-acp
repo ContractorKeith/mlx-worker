@@ -1,0 +1,4 @@
+#!/bin/sh
+# Keep the client's working directory and import only this checkout.
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+exec python3 -I -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from mlx_worker.acp import main; main()' "$DIR" "$@"

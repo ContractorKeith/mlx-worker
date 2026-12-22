@@ -99,10 +99,11 @@ def _link_dependencies(root: Path, worktree: Path) -> list:
     return linked
 
 
-def _stage(worktree: Path, linked: list) -> None:
-    """Stage the worker's changes, never the linked dependency folders."""
-    excludes = [f":(exclude){name}" for name in linked]
-    _git(worktree, "add", "-A", "--", ".", *excludes)
+def _stage(worktree: Path, attempts: list) -> None:
+    """Do not include test artifacts in the worker's patch."""
+    written = {path for attempt in attempts for path in attempt["filesWritten"]}
+    if written:
+        _git(worktree, "--literal-pathspecs", "add", "--", *sorted(written))
 
 
 def _run_tests(worktree: Path, command: str, timeout: int, repo: Path) -> dict:
@@ -190,7 +191,7 @@ def delegate(repo, task, write_files, read_files=(), test_command=None, max_atte
                          f"The test command failed (exit {tests['exitCode']}). Output tail:\n"
                          f"{tests['outputTail']}\n\nFix the files and return them in full again.")}]
 
-    _stage(wt, linked)
+    _stage(wt, attempts)
     diff = _git(wt, "diff", "--cached", "HEAD")
     meta["diffChars"] = len(diff)
     (home / "meta.json").write_text(json.dumps(meta, indent=2))

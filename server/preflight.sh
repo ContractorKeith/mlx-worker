@@ -56,7 +56,7 @@ fi
 # Tailscale for private access
 if command -v tailscale >/dev/null 2>&1; then
   if tailscale status >/dev/null 2>&1; then ok "Tailscale is running"; else warn "Tailscale is installed but not running (tailscale up)"; fi
-  if tailscale serve status 2>/dev/null | grep -q ":${HTTPS_PORT}"; then
+  if tailscale serve status 2>/dev/null | grep ":${HTTPS_PORT}" >/dev/null; then
     warn "Tailscale Serve already uses HTTPS port ${HTTPS_PORT}; check before reusing it"
   fi
 else
