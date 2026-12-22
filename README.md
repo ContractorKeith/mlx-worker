@@ -2,10 +2,12 @@
 
 Run a local model on one Mac. Hand it coding tasks from another.
 
-mlx-worker is two small pieces:
+mlx-worker has three pieces:
 
 - **A server kit** for the Mac with the memory (a Mac Studio, Mac mini, or an old MacBook Pro). It installs [MLX LM](https://github.com/ml-explore/mlx-lm), serves a model on `127.0.0.1`, keeps it running with a launch agent, and shares it privately on your [Tailscale](https://tailscale.com) network.
 - **An MCP server** for the laptop you code on. Claude Code, Codex, or any MCP client can hand it one bounded coding task. It sends only the files you name to the model, writes the result into an isolated git worktree, runs your tests there, and returns a diff. Nothing touches your working copy until you apply it. It never commits.
+
+- **A read-only ACP agent** for independent local threads in T3 Code and other Agent Client Protocol clients. It talks directly to MLX LM. See [local threads](docs/acp.md).
 
 No dependencies on the laptop beyond `python3` and `git`.
 

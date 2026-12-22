@@ -73,7 +73,9 @@ class WorkflowTest(unittest.TestCase):
         FakeServer.reply_files = {"test_app.py": "import app\nassert app.add(2, 3) == 5\n",
                                   "app.py": "def add(a, b):\n    return 0\n"}
         result = delegate.delegate(self.repo, "add a test", ["test_app.py"], read_files=["app.py"],
-                                   test_command="python3 test_app.py")
+                                   test_command="python3 test_app.py && touch generated.txt")
+        self.assertNotIn("generated.txt", result["diff"])
+        self.assertNotIn("__pycache__", result["diff"])
         self.assertTrue(result["tests"]["passed"])
         self.assertEqual(result["rejectedFiles"], ["app.py"])
         self.assertIn("+assert app.add(2, 3) == 5", result["diff"])

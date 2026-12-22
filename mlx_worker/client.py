@@ -40,6 +40,11 @@ def models() -> list:
     return [model["id"] for model in _request("/v1/models", timeout=10)["data"]]
 
 
+def completion(body: dict, timeout: float = 1800) -> dict:
+    """Preserve structured tool calls for agent clients."""
+    return _request("/v1/chat/completions", body, timeout=timeout)
+
+
 def chat(messages: list, max_tokens: int = 4096, thinking: bool = False, timeout: float = 1800) -> dict:
     """One chat completion. Returns {content, reasoning, finish_reason, usage}."""
     model = os.environ.get("MLX_WORKER_MODEL") or models()[0]
@@ -52,7 +57,7 @@ def chat(messages: list, max_tokens: int = 4096, thinking: bool = False, timeout
     if thinking:
         # Qwen's recommended sampling for thinking mode.
         body.update({"temperature": 1.0, "top_p": 0.95, "top_k": 20})
-    result = _request("/v1/chat/completions", body, timeout=timeout)
+    result = completion(body, timeout)
     choice = result["choices"][0]
     message = choice.get("message") or {}
     return {
